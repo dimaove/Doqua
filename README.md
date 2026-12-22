@@ -20,7 +20,7 @@ and GDI on Windows.
 - Windows, a control tree and anchored layout
 - Classic 3D look or modern flat design (`Style.Current`), switchable at run time; your own styles by overriding `Style`
 - Single-line and multi-line text editors with selection, clipboard and context menus
-- Combo boxes, number inputs, and date inputs with a calendar
+- Combo boxes, number inputs, sliders, and date inputs with a calendar
 - File and folder inputs with a built-in file browser, file masks and validation
 - Tables with row selection and resizable columns, tree views with icons, and split panels
 - Modal dialog windows (`Window.ShowModal`) and message boxes (OK, OK/Cancel, Yes/No) with a result callback

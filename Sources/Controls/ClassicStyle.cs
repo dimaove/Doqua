@@ -247,6 +247,17 @@ public class ClassicStyle : Style
         DrawRaisedEdge(dc, thumb);
     }
 
+    /// <summary>A sunken track and a raised thumb; the dotted focus rectangle goes around the control.</summary>
+    public override void DrawSlider(DrawingContext dc, Rect bounds, Rect track, Rect thumb, PartState state)
+    {
+        dc.FillRectangle(track, state.HasFlag(PartState.Disabled) ? Face : FieldBackground);
+        DrawSunkenEdge(dc, track);
+        dc.FillRectangle(thumb, state.HasFlag(PartState.Hot) ? Color.Lerp(Face, Color.White, 0.25f) : Face);
+        DrawRaisedEdge(dc, thumb);
+        if (state.HasFlag(PartState.Focused))
+            DrawFocusRectangle(dc, bounds, Text);
+    }
+
     /// <inheritdoc/>
     public override void DrawHeaderCell(DrawingContext dc, Rect bounds, PartState state)
     {

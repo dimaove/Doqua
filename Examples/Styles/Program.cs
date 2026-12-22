@@ -151,6 +151,9 @@ class MainWindow : Window
         size.Value = "M";
 
         var fruit = new ComboBox<string> { X = 100, Y = 26, Width = 170, Items = { "Apple", "Banana", "Cherry", "Grape", "Orange" }, SelectedIndex = 2 };
+        var sliderValue = new Label { X = 234, Y = 246, Text = "40" };
+        var slider = new Slider { X = 100, Y = 242, Width = 124, Value = 40 };
+        slider.ValueChanged += (sender, e) => sliderValue.Text = slider.Value.ToString();
         var values = new GroupBox("Values")
         {
             X = 446, Y = 10, Width = 284, Height = 280,
@@ -163,7 +166,7 @@ class MainWindow : Window
                 new Label { X = 12, Y = 174, Text = "Disabled:" }, new Input { X = 100, Y = 170, Width = 170, Height = 26, Text = "Read only", Enabled = false },
                 new Label { X = 12, Y = 210, Text = "File:" },
                 new FileInput { X = 100, Y = 206, Width = 170, Filters = { new FileFilter("Text files", "*.txt", "*.md"), FileFilter.AllFiles } },
-                new Label { X = 12, Y = 246, Text = "Labels follow the style too." },
+                new Label { X = 12, Y = 246, Text = "Slider:" }, slider, sliderValue,
             },
         };
 

@@ -221,6 +221,19 @@ public abstract class Style
     /// <summary>The square where a horizontal and a vertical scroll bar meet.</summary>
     public virtual void DrawScrollBarCorner(DrawingContext dc, Rect bounds) => dc.FillRectangle(bounds, Face);
 
+    /// <summary>
+    /// A <see cref="Slider"/>: its track, the thumb on it, and the focus mark. <paramref name="bounds"/> is the whole control.
+    /// </summary>
+    public virtual void DrawSlider(DrawingContext dc, Rect bounds, Rect track, Rect thumb, PartState state)
+    {
+        dc.FillRectangle(track, GridLine);
+        dc.FillRectangle(thumb, ButtonFace);
+        DrawToolButton(dc, thumb, state);
+        dc.DrawRectangle(thumb, GlyphColor(state));
+        if (state.HasFlag(PartState.Focused))
+            DrawFocusRectangle(dc, bounds, Text);
+    }
+
     /// <summary>A column header cell of a table (without its text).</summary>
     public abstract void DrawHeaderCell(DrawingContext dc, Rect bounds, PartState state);
 

@@ -234,6 +234,26 @@ public class FlatStyle : Style
     /// <inheritdoc/>
     public override void DrawScrollBarCorner(DrawingContext dc, Rect bounds) => dc.FillRectangle(bounds, ScrollTrack);
 
+    /// <summary>
+    /// A thin rounded track, in the accent color up to the thumb, and a round thumb with an accent dot; a focused thumb
+    /// has an accent ring.
+    /// </summary>
+    public override void DrawSlider(DrawingContext dc, Rect bounds, Rect track, Rect thumb, PartState state)
+    {
+        var enabled = !state.HasFlag(PartState.Disabled);
+        var accent = !enabled ? DisabledText : state.HasFlag(PartState.Pressed) ? Color.Lerp(Accent, Color.Black, 0.2f) : Accent;
+        float cx = thumb.X + thumb.Width / 2f, cy = thumb.Y + thumb.Height / 2f;
+        FillRounded(dc, track, 2, enabled ? StrongBorder : Border);
+        FillRounded(dc, new Rect(track.X, track.Y, Math.Max(0, (int)cx - track.X), track.Height), 2, accent);
+
+        // As wide as the thumb, so that it stays inside the control at both ends.
+        var r = thumb.Width / 2f;
+        dc.FillEllipse(cx, cy, r, r, enabled && state.HasFlag(PartState.Focused) ? Accent : enabled ? StrongBorder : Border);
+        dc.FillEllipse(cx, cy, r - 1, r - 1, ButtonFace);
+        var dot = state.HasFlag(PartState.Hot) || state.HasFlag(PartState.Pressed) ? r - 1.5f : r - 2.5f;
+        dc.FillEllipse(cx, cy, dot, dot, accent);
+    }
+
     /// <summary>A light cell with a short separator on the right and a line below.</summary>
     public override void DrawHeaderCell(DrawingContext dc, Rect bounds, PartState state)
     {
