@@ -42,7 +42,7 @@ key.TextChanged += (sender, e) => status.Text = key.Error ?? "";</pre>
 
 <h2>Data</h2>
 <p><b>[[Table]]</b> shows rows of text cells with resizable columns; each cell can have its own font and color.
-<b>[[TreeView]]</b> shows a hierarchy of [[TreeNode]]s.</p>
+<b>[[TreeView]]</b> shows a hierarchy of [[TreeNode]]s, each with an optional icon before its text ([[TreeNode.Icon]]).</p>
 <p>With [[Table.RowSelection]], a click or the arrow keys select a row ([[Table.SelectedIndex]], [[Table.SelectionChanged]]), and a
 double click or Enter raise [[Table.RowActivated]], e.g. to edit the row:</p>
 <pre class="cs">var ports = new Table { RowSelection = true, Columns = { new TableColumn("Port", 80), new TableColumn("Type", 160) } };

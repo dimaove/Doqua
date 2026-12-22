@@ -22,7 +22,7 @@ and GDI on Windows.
 - Single-line and multi-line text editors with selection, clipboard and context menus
 - Combo boxes, number inputs, and date inputs with a calendar
 - File and folder inputs with a built-in file browser, file masks and validation
-- Tables with row selection and resizable columns, tree views and split panels
+- Tables with row selection and resizable columns, tree views with icons, and split panels
 - Modal dialog windows (`Window.ShowModal`) and message boxes (OK, OK/Cancel, Yes/No) with a result callback
 - Group boxes
 - A menu bar (`MainMenu`) with Alt keys and keyboard shortcuts, and context menus

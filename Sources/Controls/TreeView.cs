@@ -4,8 +4,8 @@ using Doqua.GUI;
 namespace Doqua.Controls;
 
 /// <summary>
-/// Hierarchy of <see cref="TreeNode"/>s with expand boxes, lines (if the style draws them) and a highlighted selection,
-/// drawn by <see cref="Style.Current"/>. Click a node to select it, its box (or double-click it) to expand or collapse it.
+/// Hierarchy of <see cref="TreeNode"/>s with expand boxes, lines (if the style draws them), optional icons
+/// (<see cref="TreeNode.Icon"/>) and a highlighted selection, drawn by <see cref="Style.Current"/>. Click a node to select it, its box (or double-click it) to expand or collapse it.
 /// Keys: Up / Down / Home / End / PageUp / PageDown move the selection; Right expands (then goes to the first
 /// child); Left collapses (then goes to the parent); Enter toggles. Scroll bars appear when needed.
 /// </summary>
@@ -15,6 +15,7 @@ public class TreeView : Control
     private const int Indent = 19;
     private const int BoxSize = 9;
     private const int TextGap = 3;
+    private const int IconGap = 4; // Between the icon and the text.
     private const int WheelRows = 3;
 
     private readonly ClassicScrollBar _verticalBar;
@@ -327,6 +328,16 @@ public class TreeView : Control
                 }
 
                 var textX = left + (level + 1) * Indent + TextGap;
+                if (node.Icon is { } icon)
+                {
+                    var size = IconSize(icon, itemHeight);
+                    var iconY = top + (itemHeight - size.Height) / 2;
+                    if (size.Height == icon.Height)
+                        dc.DrawBitmap(icon, textX, iconY);
+                    else
+                        dc.DrawBitmap(icon, new Rect(textX, iconY, size.Width, size.Height));
+                    textX += size.Width + IconGap;
+                }
                 var textWidth = font.MeasureText(node.Text).Width;
                 var textRect = new Rect(textX - 2, top, textWidth + 4, itemHeight);
                 var selected = node == _selectedNode;
@@ -385,6 +396,11 @@ public class TreeView : Control
 
     private int ItemHeight => Math.Max(BoxSize + 4, Font.LineHeight + 2);
 
+    /// <summary>Size an icon is drawn at: its own, or reduced in proportion if it is taller than a row.</summary>
+    private static Size IconSize(Bitmap icon, int itemHeight) => icon.Height <= itemHeight
+        ? new Size(icon.Width, icon.Height)
+        : new Size(Math.Max(1, (int)((long)icon.Width * itemHeight / icon.Height)), itemHeight);
+
     /// <summary>Nodes shown, top to bottom (children of collapsed nodes are skipped), with their depth.</summary>
     private List<(TreeNode Node, int Level)> VisibleNodes()
     {
@@ -413,9 +429,11 @@ public class TreeView : Control
     {
         var visible = VisibleNodes();
         var font = Font;
+        var itemHeight = ItemHeight;
+        int IconSpace(TreeNode node) => node.Icon is { } icon ? IconSize(icon, itemHeight).Width + IconGap : 0;
         var contentWidth = visible.Count == 0 ? 0
-            : visible.Max(item => (item.Level + 1) * Indent + TextGap + font.MeasureText(item.Node.Text).Width + 4);
-        var contentHeight = visible.Count * ItemHeight;
+            : visible.Max(item => (item.Level + 1) * Indent + TextGap + IconSpace(item.Node) + font.MeasureText(item.Node.Text).Width + 4);
+        var contentHeight = visible.Count * itemHeight;
         int innerWidth = Math.Max(0, Width - 2 * EdgeSize), innerHeight = Math.Max(0, Height - 2 * EdgeSize);
         bool vertical = false, horizontal = false;
         int viewWidth = innerWidth, viewHeight = innerHeight;
@@ -486,10 +504,11 @@ public class TreeView : Control
     private readonly record struct TreeLayout(Rect Body, int ContentWidth, int ContentHeight, bool Vertical, bool Horizontal);
 }
 
-/// <summary>A node of a <see cref="TreeView"/>: its text, its child <see cref="Nodes"/> and any application data in <see cref="Tag"/>.</summary>
+/// <summary>A node of a <see cref="TreeView"/>: its text, an optional <see cref="Icon"/>, its child <see cref="Nodes"/> and any application data in <see cref="Tag"/>.</summary>
 public class TreeNode
 {
     private string _text;
+    private Bitmap? _icon;
     private bool _isExpanded;
 
     /// <summary>Creates a node with a text and child nodes.</summary>
@@ -508,6 +527,20 @@ public class TreeNode
         set
         {
             _text = value ?? throw new ArgumentNullException(nameof(value));
+            TreeView?.OnTreeChanged();
+        }
+    }
+
+    /// <summary>
+    /// Image shown before the text, or null (the default) for none. It is drawn at its own size, centered in the row;
+    /// 16 x 16 pixels suits the default font. An image taller than the row is reduced to fit. Nodes can share a bitmap.
+    /// </summary>
+    public Bitmap? Icon
+    {
+        get => _icon;
+        set
+        {
+            _icon = value;
             TreeView?.OnTreeChanged();
         }
     }
