@@ -7,7 +7,8 @@ namespace Doqua.Controls;
 /// Hierarchy of <see cref="TreeNode"/>s with expand boxes, lines (if the style draws them), optional icons
 /// (<see cref="TreeNode.Icon"/>) and a highlighted selection, drawn by <see cref="Style.Current"/>. Click a node to select it, its box (or double-click it) to expand or collapse it.
 /// Keys: Up / Down / Home / End / PageUp / PageDown move the selection; Right expands (then goes to the first
-/// child); Left collapses (then goes to the parent); Enter toggles. Scroll bars appear when needed.
+/// child); Left collapses (then goes to the parent); Enter toggles. Scroll bars appear when needed. A right click selects
+/// the node, too; <see cref="ContextMenuOpening"/> can supply a menu for it.
 /// </summary>
 public class TreeView : Control
 {
@@ -31,6 +32,7 @@ public class TreeView : Control
     private Color? _selectionBackground;
     private Color? _selectionColor;
     private Color? _inactiveSelectionBackground;
+    private (int X, int Y)? _lastRightPress; // Where the context menu is about to open; null when the keyboard opens it.
 
     /// <summary>Creates an empty tree view, 200 x 240 pixels.</summary>
     public TreeView()
@@ -48,6 +50,13 @@ public class TreeView : Control
 
     /// <summary>Raised after <see cref="SelectedNode"/> changes, by the user or from code.</summary>
     public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    /// Raised before the context menu opens (right click, or Shift+F10 for the selected node). Set
+    /// <see cref="TreeContextMenuEventArgs.Menu"/> to the menu to show (it starts as <see cref="Control.ContextMenu"/>),
+    /// or to null for none.
+    /// </summary>
+    public event EventHandler<TreeContextMenuEventArgs>? ContextMenuOpening;
 
     /// <summary>
     /// The selected node, or null. Setting a node expands its parents and scrolls it into view; it must belong to
@@ -148,9 +157,39 @@ public class TreeView : Control
 
     protected virtual void OnSelectionChanged(EventArgs e) => SelectionChanged?.Invoke(this, e);
 
+    protected virtual void OnContextMenuOpening(TreeContextMenuEventArgs e) => ContextMenuOpening?.Invoke(this, e);
+
+    /// <summary>The context menu for the node under the last right-button press, decided by <see cref="ContextMenuOpening"/>.</summary>
+    protected override PopupMenu? GetContextMenu()
+    {
+        var node = _lastRightPress is var (x, y) ? NodeAt(x, y) : _selectedNode;
+        _lastRightPress = null;
+        var e = new TreeContextMenuEventArgs(node, ContextMenu);
+        OnContextMenuOpening(e);
+        return e.Menu;
+    }
+
+    /// <summary>The node in the row at a point of the control, or null.</summary>
+    private TreeNode? NodeAt(int x, int y)
+    {
+        var body = GetLayout().Body;
+        if (!body.Contains(x, y))
+            return null;
+        var visible = VisibleNodes();
+        var index = (y - body.Y + _scrollY) / ItemHeight;
+        return index < visible.Count ? visible[index].Node : null;
+    }
+
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
+        if (e.Button == MouseButton.Right)
+        {
+            _lastRightPress = (e.X, e.Y);
+            if (NodeAt(e.X, e.Y) is { } pressed)
+                SelectedNode = pressed; // The context menu is then for the selected node.
+            return;
+        }
         if (e.Button != MouseButton.Left)
             return;
         var layout = GetLayout();
@@ -217,6 +256,7 @@ public class TreeView : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        _lastRightPress = null;
         if (e.Handled || e.Modifiers != KeyModifiers.None)
             return;
         var visible = VisibleNodes();
@@ -665,4 +705,14 @@ public sealed class TreeNodeCollection : Collection<TreeNode>
         item.Attach(null);
         treeView?.OnRemoved(item);
     }
+}
+
+/// <summary>The context menu of a <see cref="TreeView"/> is about to open for a node (or outside the nodes: null).</summary>
+public class TreeContextMenuEventArgs(TreeNode? node, PopupMenu? menu) : EventArgs
+{
+    /// <summary>The right-clicked node, or null outside the nodes.</summary>
+    public TreeNode? Node { get; } = node;
+
+    /// <summary>The menu to show; starts as the tree view's ContextMenu. Set it to null to show none.</summary>
+    public PopupMenu? Menu { get; set; } = menu;
 }
